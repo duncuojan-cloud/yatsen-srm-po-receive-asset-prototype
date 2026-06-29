@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YATSEN SRM 固定资产序列号维护交互原型</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #fff;
+      --line: #e5e8ec;
+      --line-dark: #cfd5dc;
+      --text: #1f252d;
+      --muted: #8a96a3;
+      --orange: #ff6900;
+      --orange-soft: #fff7ef;
+      --orange-light: #ffe2cc;
+      --red: #e5484d;
+      --green: #18a058;
+      --thead: #f0f2f5;
+      --shadow: 0 8px 24px rgba(17, 24, 39, .12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      font-size: 14px;
+    }
+    .page { min-width: 1360px; min-height: 100vh; background: var(--bg); }
+    .topbar {
+      height: 52px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+    }
+    .title-group { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 18px; }
+    .back { width: 38px; height: 38px; border-radius: 50%; background: #f0f2f5; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+    .expand { font-size: 18px; color: #111827; }
+    .actions { display: flex; align-items: center; gap: 18px; color: #1f252d; font-weight: 600; }
+    .action { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+    .primary {
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      height: 36px;
+      padding: 0 20px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .secondary {
+      height: 34px;
+      border: 1px solid var(--line-dark);
+      background: #fff;
+      color: var(--text);
+      border-radius: 3px;
+      padding: 0 16px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .content { padding: 0 10px 28px; }
+    .prototype-tabs {
+      height: 48px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 22px;
+      position: sticky;
+      top: 52px;
+      z-index: 8;
+    }
+    .prototype-tab {
+      height: 34px;
+      border: 0;
+      background: transparent;
+      padding: 0 18px;
+      color: #4b5563;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .prototype-tab.active {
+      background: var(--orange-soft);
+      color: var(--orange);
+      box-shadow: inset 0 0 0 1px var(--orange-light);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .section { background: var(--card); margin: 10px 0; padding: 22px 22px 24px; }
+    .section-title { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; margin: 0 0 22px; }
+    .sub-title { font-size: 16px; font-weight: 700; margin: 18px 0 12px; color: #202631; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 20px; padding: 4px 0 8px; }
+    .order-form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 90px; padding: 6px 0 16px; }
+    .order-info { min-height: 48px; }
+    .order-info label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+    .order-info strong { display: block; font-size: 15px; color: #202631; }
+    .field { height: 36px; border: 1px dashed var(--line-dark); background: #fafbfc; position: relative; padding: 14px 12px 3px; color: #111827; font-size: 14px; }
+    .field.editable { border-style: solid; background: #fff; }
+    .field.active { border: 1px solid var(--orange); background: #fffdf8; }
+    .field label { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: var(--card); color: var(--muted); font-size: 12px; }
+    .required { color: #ff4d4f; margin-left: 4px; }
+    .mini-icon { float: right; color: #252b33; font-size: 16px; }
+    .remark { grid-column: span 2; height: 54px; padding-top: 17px; }
+    .grid-toolbar { display: flex; align-items: center; gap: 26px; margin-bottom: 16px; color: #1f252d; font-weight: 650; }
+    .grid-toolbar .orange { color: var(--orange); }
+    .disabled { color: #efb28f; }
+    .divider { width: 1px; height: 20px; background: var(--line-dark); }
+    .filter-row { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; }
+    .search { width: 306px; height: 34px; border: 1px solid var(--line-dark); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); }
+    .tool { font-weight: 650; color: #1f252d; }
+    .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; }
+    th { height: 36px; background: var(--thead); border-bottom: 1px solid var(--line); text-align: left; padding: 0 12px; font-weight: 700; color: #202631; white-space: nowrap; }
+    td { height: 42px; border-bottom: 1px solid var(--line); padding: 0 12px; color: #202631; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .check { width: 18px; height: 18px; border: 1px solid #c8d0da; border-radius: 2px; display: inline-block; background: #fff; }
+    .input-cell { height: 31px; border: 1px solid #cfd5dc; display: flex; align-items: center; padding: 0 10px; background: #fff; }
+    .input-cell.focus { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255, 105, 0, .12); }
+    .asset-link { color: var(--orange); font-weight: 700; cursor: pointer; }
+    .tag { display: inline-flex; height: 22px; align-items: center; border-radius: 11px; padding: 0 9px; background: var(--orange-soft); color: var(--orange); font-weight: 700; }
+    .pagination { height: 44px; display: flex; align-items: center; justify-content: flex-end; gap: 22px; color: #363d48; font-size: 15px; }
+    .note { margin-top: 12px; padding: 10px 12px; background: var(--orange-soft); border: 1px solid var(--orange-light); color: #8a3d00; line-height: 1.6; }
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 280px;
+      max-width: 620px;
+      padding: 12px 16px;
+      border-radius: 4px;
+      color: #fff;
+      background: #202631;
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 40;
+      text-align: center;
+    }
+    .toast.show { display: block; }
+    .toast.error { background: var(--red); }
+    .toast.success { background: var(--green); }
+    .mask { position: fixed; inset: 0; background: rgba(15, 23, 42, .36); z-index: 20; display: none; align-items: center; justify-content: center; }
+    .mask.show { display: flex; }
+    .modal { width: 980px; max-height: 86vh; background: #fff; box-shadow: var(--shadow); border-radius: 4px; display: flex; flex-direction: column; }
+    .modal-head { height: 54px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 18px; font-weight: 700; }
+    .close { border: 0; background: transparent; font-size: 24px; cursor: pointer; color: #6b7280; }
+    .modal-body { padding: 18px 20px 8px; overflow: auto; }
+    .modal-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .info-card { background: #fafbfc; border: 1px solid var(--line); padding: 8px 10px; min-height: 48px; }
+    .info-card label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .modal-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .modal-tool-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .modal-search { height: 32px; width: 280px; border: 1px solid var(--line-dark); padding: 0 10px; outline: none; }
+    .asset-table input { width: 100%; height: 30px; border: 1px solid #cfd5dc; padding: 0 8px; outline: none; font: inherit; }
+    .asset-table input:focus { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255, 105, 0, .12); }
+    .asset-table input.readonly { background: #f5f6f8; color: #646b75; border-style: dashed; }
+    .asset-table input.error { border-color: var(--red); background: #fff6f6; }
+    .upload-link { color: var(--orange); font-weight: 700; cursor: pointer; }
+    .err-text { color: var(--red); font-size: 12px; margin-top: 4px; min-height: 16px; }
+    .modal-foot { height: 58px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 20px; }
+    .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); margin-right: 6px; }
+    .hidden-link { color: #b4bac3; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-group">
+        <div class="back">‹</div>
+        <div id="pageTitle">订单固定资产编号</div>
+        <div class="expand">⛶</div>
+      </div>
+      <div class="actions">
+        <button class="action" onclick="toast('已打开操作记录示例')">▣ 操作记录</button>
+        <button class="action" onclick="toast('评价不在本原型范围内')">▱ 评价</button>
+        <button class="action" onclick="toast('删除操作沿用现有逻辑')">🗑 删除</button>
+        <button class="action" onclick="toast('打印操作沿用现有逻辑')">▣ 打印</button>
+        <button class="action" onclick="syncSap()">▣ 同步SAP</button>
+        <button class="action" onclick="saveDraft()">▣ 保存</button>
+        <button class="primary" onclick="submitReceipt()">✓ 提交</button>
+      </div>
+    </header>
+    <nav class="prototype-tabs">
+      <button class="prototype-tab active" id="orderTab" onclick="switchView('order')">订单固定资产编号</button>
+      <button class="prototype-tab" id="receiptTab" onclick="switchView('receipt')">验收固定资产序列号</button>
+    </nav>
+    <main class="content">
+      <div class="view active" id="orderView">
+      <section class="section">
+        <h2 class="section-title">订单明细</h2>
+        <h3 class="section-title" style="font-size:18px;margin-bottom:20px;">订单基础信息 ⌄</h3>
+        <div class="order-form-grid">
+          <div class="order-info"><label>订单编号</label><strong>PO20260601000001</strong></div>
+          <div class="order-info"><label>版本</label><strong>1</strong></div>
+          <div class="order-info"><label>订单类型</label><strong>间采-通用服务订单</strong></div>
+          <div class="order-info"><label>总金额(不含税)</label><strong>796.46</strong></div>
+          <div class="order-info"><label>总金额(含税)</label><strong>900.00</strong></div>
+          <div class="order-info"><label>总数量</label><strong>900</strong></div>
+          <div class="order-info"><label>币种</label><strong>CNY</strong></div>
+          <div class="order-info"><label>创建日期</label><strong>2026-06-01 19:03:20</strong></div>
+          <div class="order-info"><label>来源平台</label><strong>SRM</strong></div>
+          <div class="order-info"><label>付款条款</label><strong>-</strong></div>
+          <div class="order-info"><label>备注</label><strong>-</strong></div>
+        </div>
+        <h3 class="section-title" style="font-size:18px;margin:10px 0 14px;">交易方及采购组织信息 〉</h3>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">订单明细信息 ⌄</h2>
+        <div class="grid-toolbar">
+          <span>☰ 收起筛选⌃</span>
+          <span class="divider"></span>
+          <span class="orange">▣ 导出</span>
+        </div>
+        <div class="filter-row">
+          <div class="search">⌕ 请输入 物料编码、物料名称查询</div>
+          <div class="tool">+ 筛选⌄</div>
+          <div class="divider"></div>
+          <div class="tool">▥</div>
+          <div class="tool">↻</div>
+          <div style="margin-left:auto;font-weight:650;">按行号⌄ <span class="orange">≡↑</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <colgroup>
+              <col style="width:90px"><col style="width:90px"><col style="width:120px"><col style="width:160px"><col style="width:150px">
+              <col style="width:120px"><col style="width:90px"><col style="width:130px"><col style="width:130px"><col style="width:130px">
+              <col style="width:140px"><col style="width:150px"><col style="width:170px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>状态</th>
+                <th>行号</th>
+                <th>发运号</th>
+                <th>物料编码</th>
+                <th>物料名称</th>
+                <th>数量</th>
+                <th>单位</th>
+                <th>单价(不含税)</th>
+                <th>行金额(含税)</th>
+                <th>资产/费用/成本类型</th>
+                <th>固定资产管理颗粒度</th>
+                <th>物料分类</th>
+                <th>固定资产编号</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag" style="color:#1f9d55;background:#e9f8ef;">已发布</span></td>
+                <td>1</td>
+                <td>1</td>
+                <td>00001</td>
+                <td>测试物料</td>
+                <td>900</td>
+                <td>PC/件</td>
+                <td>0.8849557522</td>
+                <td>900.00</td>
+                <td><span class="tag">固定资产</span></td>
+                <td>N / 按单个</td>
+                <td>直采</td>
+                <td><span class="asset-link" onclick="openAssetNumberModal()">查看</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">每页行数：20⌄ <span>1 - 1 / 1</span> ‹ › 跳转至：1 页</div>
+        <div class="note">订单创建完成后、调用 SAP 创建订单前，如订单存在固定资产类订单行，系统先调用 SAP 固定资产创建接口；SAP 返回固定资产编号后写入订单行固定资产编号子表。订单查询页在订单明细行上通过“固定资产编号”字段查看明细；订单创建页为空不展示；涉及固定资产编号的订单不允许变更。</div>
+      </section>
+      </div>
+
+      <div class="view" id="receiptView">
+      <section class="section">
+        <h2 class="section-title">收货单基础信息</h2>
+        <div class="form-grid">
+          <div class="field"><label>单据编号</label>TRX202606090000003</div>
+          <div class="field"><label>公司</label>甄云华南演示公司</div>
+          <div class="field"><label>供应商</label>大力供应商</div>
+          <div class="field"><label>收货节点</label>接收</div>
+          <div class="field"><label>收货/退货</label>收货</div>
+          <div class="field editable"><label>收货类型<span class="required">*</span></label>标准接收 <span class="mini-icon">⌕</span></div>
+          <div class="field"><label>单据创建人</label>孙浩然</div>
+          <div class="field"><label>创建时间</label>2026-06-09 22:19:13</div>
+          <div class="field editable"><label>创建人部门</label>工业设计部 <span class="mini-icon">⌕</span></div>
+          <div class="field"><label>收货单状态</label>新建</div>
+          <div class="field"><label>汇总数量</label>101</div>
+          <div class="field"><label>汇总金额(含税)</label>109,023.00</div>
+          <div class="field remark editable"><label>备注</label></div>
+          <div class="field editable"><label>项目负责人</label>李宏志 <span class="mini-icon">⌕</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">收货单明细行信息</h2>
+        <div class="grid-toolbar">
+          <span>☰ 收起筛选⌃</span>
+          <span class="divider"></span>
+          <span class="orange">✎ 批量编辑</span>
+          <span class="disabled">🗑 批量删除</span>
+          <span class="orange">▣ 导出</span>
+        </div>
+        <div class="filter-row">
+          <div class="search">⌕ 请输入 物料编码、物料名称查询</div>
+          <div class="tool">+ 筛选⌄</div>
+          <div class="divider"></div>
+          <div class="tool">▥</div>
+          <div class="tool">↻</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <colgroup>
+              <col style="width:56px"><col style="width:90px"><col style="width:120px"><col style="width:140px"><col style="width:120px">
+              <col style="width:130px"><col style="width:150px"><col style="width:150px"><col style="width:140px"><col style="width:170px">
+              <col style="width:150px"><col style="width:160px"><col style="width:180px"><col style="width:190px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th><span class="check"></span></th>
+                <th>行号</th>
+                <th>物料编码</th>
+                <th>物料名称</th>
+                <th>验收数量</th>
+                <th>资产/费用/成本类型</th>
+                <th>固定资产管理颗粒度</th>
+                <th>验收含税金额</th>
+                <th>验收数量</th>
+                <th>订单号</th>
+                <th>行号</th>
+                <th>定制品属性</th>
+                <th>固定资产序列号维护</th>
+                <th>行备注</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="check"></span></td>
+                <td>10</td>
+                <td>MAT-PC-001</td>
+                <td>笔记本电脑</td>
+                <td><div class="input-cell focus">100</div></td>
+                <td><span class="tag">固定资产</span></td>
+                <td>N / 按单个</td>
+                <td>109,000.00</td>
+                <td>100</td>
+                <td>PO20260609001</td>
+                <td>1</td>
+                <td>定制品属性</td>
+                <td><span class="asset-link" onclick="openAssetModal()">固定资产序列号维护</span></td>
+                <td><div class="input-cell"></div></td>
+              </tr>
+              <tr>
+                <td><span class="check"></span></td>
+                <td>30</td>
+                <td>MAT-BATCH-003</td>
+                <td>批次管理设备</td>
+                <td><div class="input-cell">50</div></td>
+                <td><span class="tag">固定资产</span></td>
+                <td>Y / 按批次</td>
+                <td>36,000.00</td>
+                <td>50</td>
+                <td>PO20260609003</td>
+                <td>1</td>
+                <td>定制品属性</td>
+                <td><span class="hidden-link">按批次隐藏入口</span></td>
+                <td><div class="input-cell"></div></td>
+              </tr>
+              <tr>
+                <td><span class="check"></span></td>
+                <td>20</td>
+                <td>MAT-FEE-002</td>
+                <td>现场服务费</td>
+                <td><div class="input-cell">1</div></td>
+                <td>费用</td>
+                <td>-</td>
+                <td>23.00</td>
+                <td>50</td>
+                <td>PO20260609002</td>
+                <td>1</td>
+                <td>-</td>
+                <td><span class="hidden-link">非固定资产不展示</span></td>
+                <td><div class="input-cell"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">每页行数：20⌄ <span>1 - 3 / 3</span> ‹ › 跳转至：1 页</div>
+        <div class="note">原型说明：固定资产管理颗粒度来源于品类表 SRM_SMDM_ITEM_CATEGORY.attributeVarchar1，Y=按批次、N=按单个。Y 按批次隐藏序列号维护入口，不做序列号强控；N 按单个展示入口，提交时强控序列号数量与验收数量一致，审批通过后写入 scux_srm_ysg_yatsen_asset_number_record。</div>
+      </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="mask" id="mask">
+    <div class="modal">
+      <div class="modal-head">
+        <span>固定资产序列号维护</span>
+        <button class="close" onclick="closeAssetModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-tools">
+          <div class="modal-tool-left">
+            <button class="action orange" onclick="addAssetRow()">＋ 新增</button>
+            <button class="action" onclick="deleteAssetRows()">🗑 删除</button>
+            <input class="modal-search" id="assetSearch" placeholder="输入固定资产序列号筛选" oninput="filterAssetRows()">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="asset-table">
+            <colgroup>
+              <col style="width:52px"><col style="width:80px"><col style="width:300px"><col style="width:360px"><col style="width:160px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th><span class="check"></span></th>
+                <th>序号</th>
+                <th>固定资产序列号<span class="required">*</span></th>
+                <th>备注说明</th>
+                <th>附件上传</th>
+              </tr>
+            </thead>
+            <tbody id="assetRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeAssetModal()">取消</button>
+        <button class="primary" onclick="saveAssetModal()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mask" id="assetNumberMask">
+    <div class="modal" style="width:640px;">
+      <div class="modal-head">
+        <span>固定资产编号明细</span>
+        <button class="close" onclick="closeAssetNumberModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap">
+          <table>
+            <colgroup>
+              <col style="width:120px"><col style="width:360px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>固定资产编号</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>FA-20260609-0001</td></tr>
+              <tr><td>2</td><td>FA-20260609-0002</td></tr>
+              <tr><td>3</td><td>FA-20260609-0003</td></tr>
+              <tr><td>4</td><td>FA-20260609-0004</td></tr>
+              <tr><td>5</td><td>FA-20260609-0005</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="primary" onclick="closeAssetNumberModal()">确定</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function switchView(view) {
+      const isOrder = view === 'order';
+      document.getElementById('orderView').classList.toggle('active', isOrder);
+      document.getElementById('receiptView').classList.toggle('active', !isOrder);
+      document.getElementById('orderTab').classList.toggle('active', isOrder);
+      document.getElementById('receiptTab').classList.toggle('active', !isOrder);
+      document.getElementById('pageTitle').textContent = isOrder ? '订单固定资产编号' : '验收固定资产序列号';
+    }
+
+    const assets = [
+      { selected: false, sn: '', remark: '' },
+      { selected: false, sn: '', remark: '' },
+      { selected: false, sn: '', remark: '' },
+      { selected: false, sn: '', remark: '' },
+      { selected: false, sn: '', remark: '' }
+    ];
+    const receiptQty = assets.length;
+    let assetMappingWritten = false;
+    let savedOnce = false;
+
+    function toast(message, type) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.className = 'toast show ' + (type || '');
+      setTimeout(() => el.className = 'toast', 2600);
+    }
+
+    function renderAssetRows() {
+      const keyword = document.getElementById('assetSearch')?.value?.trim() || '';
+      const tbody = document.getElementById('assetRows');
+      tbody.innerHTML = '';
+      assets.forEach((item, index) => {
+        const hit = !keyword || item.sn.includes(keyword);
+        const tr = document.createElement('tr');
+        tr.dataset.index = index;
+        tr.style.display = hit ? '' : 'none';
+        tr.innerHTML = `
+          <td><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleAssetRow(${index}, this.checked)"></td>
+          <td>${index + 1}</td>
+          <td>
+            <input class="sn" value="${item.sn}" placeholder="请录入固定资产序列号" oninput="updateAsset(${index}, 'sn', this.value)">
+            <div class="err-text"></div>
+          </td>
+          <td><input value="${item.remark}" placeholder="可填写备注说明" oninput="updateAsset(${index}, 'remark', this.value)"></td>
+          <td><span class="upload-link" onclick="toast('已点击附件上传入口，原型不执行真实上传。')">上传附件</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateAsset(index, key, value) {
+      assets[index][key] = value.trim();
+      validateDuplicate(false);
+    }
+
+    function toggleAssetRow(index, checked) {
+      assets[index].selected = checked;
+    }
+
+    function addAssetRow() {
+      assets.push({ selected: false, sn: '', remark: '' });
+      renderAssetRows();
+      toast('已新增一行，请维护固定资产序列号。');
+    }
+
+    function deleteAssetRows() {
+      const before = assets.length;
+      for (let i = assets.length - 1; i >= 0; i--) {
+        if (assets[i].selected) assets.splice(i, 1);
+      }
+      if (before === assets.length) {
+        toast('请先勾选需要删除的行。', 'error');
+        return;
+      }
+      renderAssetRows();
+      toast('已删除选中行，提交时将重新校验序列号行数。');
+    }
+
+    function openAssetModal() {
+      document.getElementById('mask').classList.add('show');
+      renderAssetRows();
+    }
+
+    function closeAssetModal() {
+      document.getElementById('mask').classList.remove('show');
+    }
+
+    function openAssetNumberModal() {
+      document.getElementById('assetNumberMask').classList.add('show');
+    }
+
+    function closeAssetNumberModal() {
+      document.getElementById('assetNumberMask').classList.remove('show');
+    }
+
+    function filterAssetRows() {
+      renderAssetRows();
+      validateDuplicate(false);
+    }
+
+    function validateDuplicate(showToast) {
+      const seen = new Map();
+      let duplicated = [];
+      document.querySelectorAll('.asset-table tbody tr').forEach(tr => {
+        const idx = Number(tr.dataset.index);
+        const input = tr.querySelector('.sn');
+        const err = tr.querySelector('.err-text');
+        input.classList.remove('error');
+        err.textContent = '';
+        const value = assets[idx].sn;
+        if (!value) return;
+        if (seen.has(value)) {
+          duplicated.push(value);
+          input.classList.add('error');
+          err.textContent = '固定资产序列号重复';
+        } else {
+          seen.set(value, idx);
+        }
+      });
+      if (duplicated.length && showToast) {
+        toast('固定资产序列号【' + duplicated[0] + '】重复，请调整后保存。', 'error');
+      }
+      return duplicated.length === 0;
+    }
+
+    function allCompleted() {
+      return assets.every(item => item.sn);
+    }
+
+    function refreshStatus() {
+      const el = document.getElementById('assetStatus');
+      if (!el) return;
+      if (allCompleted() && validateDuplicate(false)) {
+        el.innerHTML = '<span class="status-dot" style="background:var(--green)"></span>已维护';
+      } else {
+        el.innerHTML = '<span class="status-dot"></span>未维护完整';
+      }
+    }
+
+    function saveAssetModal() {
+      if (!validateDuplicate(true)) return;
+      savedOnce = true;
+      refreshStatus();
+      closeAssetModal();
+      toast('固定资产序列号维护信息已保存。保存动作不强控必填，提交时将校验完整性。', 'success');
+    }
+
+    function saveDraft() {
+      refreshStatus();
+      toast('草稿已保存：提交时校验按单个固定资产行的序列号数量。', 'success');
+    }
+
+    function submitReceipt() {
+      const fixedAssetConfigExists = true;
+      if (!fixedAssetConfigExists) {
+        toast('当前订单行未获取到固定资产编号，请联系采购方处理。', 'error');
+        return;
+      }
+      if (!validateDuplicate(true)) return;
+      const filledRows = assets.filter(item => item.sn);
+      if (filledRows.length !== receiptQty) {
+        openAssetModal();
+        toast('按单个固定资产行要求维护 ' + receiptQty + ' 个序列号，当前已维护 ' + filledRows.length + ' 个。', 'error');
+        return;
+      }
+      const missing = assets.find(item => !item.sn);
+      if (missing) {
+        openAssetModal();
+        setTimeout(() => {
+          const row = [...document.querySelectorAll('#assetRows tr')].find(tr => Number(tr.dataset.index) === assets.indexOf(missing));
+          if (row) {
+            row.querySelector('.sn').classList.add('error');
+            row.querySelector('.err-text').textContent = '提交验收单前必须维护';
+          }
+        }, 0);
+        toast('按单个固定资产行要求维护 ' + receiptQty + ' 个序列号，请补充完整后提交。', 'error');
+        return;
+      }
+      assetMappingWritten = true;
+      refreshStatus();
+      toast('提交成功：审批通过后写入固定资产编号与序列号映射记录。', 'success');
+    }
+
+    function syncSap() {
+      if (assetMappingWritten) {
+        toast('同步SAP：已从 scux_srm_ysg_yatsen_asset_number_record 读取既有映射关系。', 'success');
+      } else {
+        toast('同步SAP：配置表映射为空，系统将按订单行固定资产编号子表先进先出匹配。');
+      }
+    }
+
+    renderAssetRows();
+  </script>
+</body>
+</html>
